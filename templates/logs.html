@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Логи системы - JarvisCheckIN</title>
+    <title>Логи системы - JARVIS CONTROL</title>
     <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/feather.min.css" rel="stylesheet">
     <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
@@ -13,7 +13,7 @@
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('index') }}">
                 <i data-feather="shield" class="me-2"></i>
-                JarvisCheckIN
+                JARVIS CONTROL
             </a>
             <div class="navbar-nav ms-auto">
                 <a class="nav-link" href="{{ url_for('index') }}">
@@ -27,7 +27,6 @@
             </div>
         </div>
     </nav>
-
     <div class="container mt-4">
         <div class="row">
             <div class="col-md-12">
@@ -49,8 +48,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Filters -->
         <div class="row mb-4">
             <div class="col-md-12">
                 <div class="card">
@@ -85,8 +82,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Logs Table -->
         <div class="row">
             <div class="col-md-12">
                 <div class="card">
@@ -155,8 +150,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Statistics -->
         <div class="row mt-4">
             <div class="col-md-12">
                 <div class="card">
@@ -210,22 +203,19 @@
             </div>
         </div>
     </div>
-
     <footer class="mt-5 py-4 bg-dark text-center">
         <div class="container">
-            <p class="text-muted mb-0">JarvisCheckIN - Smart Access Control System © Jarvis Company</p>
+            <p class="text-muted mb-0">JARVIS CONTROL - Smart Access Control System © Jarvis Company</p>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/feather.min.js"></script>
     <script>
-        // Initialize Feather icons
         feather.replace();
 
         let allLogs = [];
 
-        // Initialize logs data
         document.addEventListener('DOMContentLoaded', function() {
             const rows = document.querySelectorAll('.log-row');
             allLogs = Array.from(rows).map(row => ({
@@ -237,7 +227,6 @@
             updateStatistics();
         });
 
-        // Auto-refresh logs every 30 seconds
         setInterval(refreshLogs, 30000);
 
         async function refreshLogs() {
@@ -246,7 +235,7 @@
                 const data = await response.json();
                 
                 if (data.logs && data.logs.length > 0) {
-                    location.reload(); // Simple refresh for now
+                    location.reload(); 
                 }
             } catch (error) {
                 console.error('Error refreshing logs:', error);
@@ -319,7 +308,6 @@
             document.getElementById('totalCount').textContent = visibleRows.length;
         }
 
-        // Highlight search terms
         function highlightSearchTerms() {
             const searchTerm = document.getElementById('searchFilter').value.toLowerCase();
             if (!searchTerm) return;
@@ -331,7 +319,6 @@
             });
         }
 
-        // Add search highlighting
         document.getElementById('searchFilter').addEventListener('input', function() {
             setTimeout(() => {
                 filterLogs();

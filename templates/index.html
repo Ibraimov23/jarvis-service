@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JarvisCheckIN - Smart Access Control System</title>
+    <title>JARVIS CONTROL - Умная система контроля доступа</title>
     <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/feather.min.css" rel="stylesheet">
     <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
@@ -13,7 +13,7 @@
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('index') }}">
                 <i data-feather="shield" class="me-2"></i>
-                JarvisCheckIN
+                JARVIS CONTROL
             </a>
             <div class="navbar-nav ms-auto">
                 <a class="nav-link" href="{{ url_for('logs') }}">
@@ -23,7 +23,6 @@
             </div>
         </div>
     </nav>
-
     <div class="container mt-4">
         <div class="row">
             <div class="col-md-12">
@@ -33,8 +32,6 @@
                 </h1>
             </div>
         </div>
-
-        <!-- Status Cards -->
         <div class="row mb-4">
             <div class="col-md-4">
                 <div class="card">
@@ -82,8 +79,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Recent Events -->
         <div class="row">
             <div class="col-md-12">
                 <div class="card">
@@ -141,8 +136,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Live Terminal -->
         <div class="row mt-4">
             <div class="col-md-12">
                 <div class="card">
@@ -182,8 +175,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- API Information -->
         <div class="row mt-4">
             <div class="col-md-12">
                 <div class="card">
@@ -224,22 +215,19 @@
 
     <footer class="mt-5 py-4 bg-dark text-center">
         <div class="container">
-            <p class="text-muted mb-0">JarvisCheckIN - Smart Access Control System © Jarvis Company</p>
+            <p class="text-muted mb-0">JARVIS CONTROL - Smart Access Control System © Jarvis Company</p>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/feather.min.js"></script>
     <script>
-        // Initialize Feather icons
         feather.replace();
 
-        // Terminal variables
         let autoScroll = true;
         let terminalLines = [];
         const maxTerminalLines = 1000;
 
-        // Auto-refresh events and terminal every 5 seconds
         setInterval(refreshEvents, 5000);
         setInterval(refreshTerminal, 2000);
 
@@ -250,9 +238,8 @@
                 
                 if (data.logs && data.logs.length > 0) {
                     const terminal = document.getElementById('terminal-output');
-                    const newLogs = data.logs.slice(-20); // Last 20 logs
+                    const newLogs = data.logs.slice(-20); 
                     
-                    // Clear and rebuild terminal
                     terminal.innerHTML = '';
                     
                     newLogs.forEach(log => {
@@ -284,7 +271,6 @@
             
             terminal.appendChild(line);
             
-            // Keep only last 100 lines in terminal
             while (terminal.children.length > 100) {
                 terminal.removeChild(terminal.firstChild);
             }

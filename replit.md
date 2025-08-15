@@ -1,8 +1,8 @@
-# JarvisCheckIN - Smart Access Control System
+# JARVIS CONTROL - Smart Access Control System
 
 ## Overview
 
-JarvisCheckIN is an intelligent Flask-based access control system designed for Jarvis company that seamlessly integrates with Bitrix24 for automated employee time tracking. The system receives real-time access control events (entry/exit), intelligently processes employee data, and communicates with Bitrix24 API to manage work schedules, lunch breaks, and comprehensive attendance tracking. It features a modern web dashboard with live terminal monitoring for real-time system status and event visualization.
+JARVIS CONTROL is an intelligent Flask-based access control system designed for Jarvis company that seamlessly integrates with Bitrix24 for automated employee time tracking. The system receives real-time access control events (entry/exit), intelligently processes employee data, and communicates with Bitrix24 API to manage work schedules, lunch breaks, and comprehensive attendance tracking. It features a modern web dashboard with live terminal monitoring for real-time system status and event visualization.
 
 ## User Preferences
 

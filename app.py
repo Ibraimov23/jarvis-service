@@ -9,38 +9,31 @@ from pytz import timezone
 from dateutil import parser
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-# Configure logging
 logging.basicConfig(level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# Create Flask app
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "default_secret_key_for_development")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-# Configuration
 api = os.environ.get("BITRIX24_API", 'https://jarvis.bitrix24.ru/rest/1/d9p8x0r4h3twl9q9/')
 dialogID = os.environ.get("DIALOG_ID", 'chat2')
 
-# Global variables
 employees = {}
 event_logs = []
 
 @app.route('/')
 def index():
-    """Main dashboard page"""
     return render_template('index.html', 
                          employees_count=len(employees),
                          recent_events=event_logs[-10:] if event_logs else [])
 
 @app.route('/logs')
 def logs():
-    """Logs page"""
     return render_template('logs.html', logs=event_logs)
 
 @app.route('/api/status')
 def api_status():
-    """API status endpoint"""
     return jsonify({
         'status': 'running',
         'employees_tracked': len(employees),
@@ -51,24 +44,20 @@ def api_status():
 
 @app.route('/api/logs')
 def api_logs():
-    """API endpoint for logs"""
-    return jsonify({'logs': event_logs[-50:]})  # Return last 50 logs
+    return jsonify({'logs': event_logs[-50:]}) 
 
 def add_event_log(message, level='INFO'):
-    """Add event to logs"""
     timestamp = datetime.now(timezone('Asia/Bishkek')).strftime('%Y-%m-%d %H:%M:%S')
     event_logs.append({
         'timestamp': timestamp,
         'level': level,
         'message': message
     })
-    # Keep only last 1000 logs
     if len(event_logs) > 1000:
         event_logs.pop(0)
     logger.info(f"{level}: {message}")
 
 def log_event(event):
-    """Process access control event"""
     cleanup_employees()
     ac_event = event.get("AccessControllerEvent", {}) 
     employeeid = ac_event.get("employeeNoString", "пусто")
@@ -93,10 +82,6 @@ def log_event(event):
     
     if checkinside(timestr, name, employeeid):
         add_event_log(f'Сотрудник {name} пришел на работу', 'INFO')
-        if checkinbreak(timestr, name, employeeid):
-            lunch_break(employeeid)
-        if checkincontinue(timestr, name, employeeid):
-            start_work(employeeid)
         if send_bitrix24(employeeid):
             add_event_log(f'Успешно отправлено уведомление в Bitrix24 для {name}', 'SUCCESS')
             employees[employeeid] = datetime.now(timezone('Asia/Bishkek')).date()
@@ -105,14 +90,17 @@ def log_event(event):
     elif checkoutside(timestr, name, employeeid):
         add_event_log(f'Сотрудник {name} закончил работу', 'INFO')
         close_work(employeeid)
+    elif checkinbreak(timestr, name, employeeid):
+        lunch_break(employeeid)
+    elif checkincontinue(timestr, name, employeeid):
+        start_work(employeeid)
+
     
     add_event_log(f"Обработано событие: [{timestr}] | ID: {employeeid} | Имя: {name} | Карта: {cardno} | Статус: {eventState}")
 
 @app.route('/handle-event', methods=['POST'])
 def handle_event():
-    """Handle webhook events from access control system"""
     add_event_log('Получен webhook запрос', 'INFO')
-    
     try:
         if request.is_json:
             data = request.get_json()
@@ -161,7 +149,6 @@ def handle_event():
         return "Error", 500
 
 def checkinside(timestr, name, employeeid):
-    """Check if employee is coming to work during work hours"""
     try:
         dt = parser.isoparse(timestr).astimezone(timezone('Asia/Bishkek'))
         status = time_tracking(employeeid)
@@ -172,7 +159,6 @@ def checkinside(timestr, name, employeeid):
         return False
 
 def checkoutside(timestr, name, employeeid):
-    """Check if employee is leaving work outside work hours"""
     try:
         dt = parser.isoparse(timestr).astimezone(timezone('Asia/Bishkek'))
         status = time_tracking(employeeid)
@@ -185,7 +171,6 @@ def checkoutside(timestr, name, employeeid):
         return False
 
 def checkinbreak(timestr, name, employeeid):
-    """Check if employee is going on lunch break"""
     try:
         dt = parser.isoparse(timestr).astimezone(timezone('Asia/Bishkek'))
         status = time_tracking(employeeid)
@@ -198,7 +183,6 @@ def checkinbreak(timestr, name, employeeid):
         return False
 
 def checkincontinue(timestr, name, employeeid):
-    """Check if employee is continuing work after lunch break"""
     try:
         dt = parser.isoparse(timestr).astimezone(timezone('Asia/Bishkek'))
         status = time_tracking(employeeid)
@@ -211,7 +195,6 @@ def checkincontinue(timestr, name, employeeid):
         return False
 
 def send_bitrix24(employeeid):
-    """Send notification to Bitrix24"""
     try:
         add_event_log(f'Отправка уведомления в Bitrix24 для сотрудника {employeeid}', 'INFO')
         user = get_user(employeeid)
@@ -228,7 +211,6 @@ def send_bitrix24(employeeid):
         return False
 
 def time_tracking(employeeid):
-    """Check employee's work day status in Bitrix24"""
     try:
         add_event_log(f'Проверка статуса рабочего дня для сотрудника {employeeid}', 'DEBUG')
         resp = requests.get(f"{api}timeman.status", params={"USER_ID": employeeid}, timeout=10)
@@ -245,7 +227,6 @@ def time_tracking(employeeid):
         return None
 
 def get_user(employeeid):
-    """Get user information from Bitrix24"""
     try:
         resp = requests.get(f"{api}user.get", params={"ID": employeeid}, timeout=10)
         resp.raise_for_status()
@@ -263,7 +244,6 @@ def get_user(employeeid):
         return "Пользователь не найден"
     
 def send_message(firstname, lastname):
-    """Send message to Bitrix24 chat"""
     try:
         dt = datetime.now(timezone('Asia/Bishkek'))
         if dt.hour < 9:
@@ -289,7 +269,6 @@ def send_message(firstname, lastname):
         return False
 
 def start_work(employeeid):
-    """Start work day for employee in Bitrix24"""
     try:
         resp = requests.post(f"{api}timeman.open", params={"USER_ID": employeeid}, timeout=10)
         resp.raise_for_status()
@@ -306,7 +285,6 @@ def start_work(employeeid):
         return 'Произошла ошибка при запуске рабочего дня'
 
 def cleanup_employees():
-    """Clean up old employee records"""
     try:
         today = datetime.now(timezone('Asia/Bishkek')).date()
         employees_to_remove = [emp_id for emp_id, emp_date in employees.items() if emp_date != today]
@@ -318,7 +296,6 @@ def cleanup_employees():
         add_event_log(f"Ошибка при очистке записей сотрудников: {str(e)}", 'ERROR')
 
 def close_work(employeeid):
-    """Close work day for employee in Bitrix24"""
     try:
         resp = requests.post(f"{api}timeman.close", params={"USER_ID": employeeid}, timeout=10)
         resp.raise_for_status()
@@ -335,7 +312,6 @@ def close_work(employeeid):
         return False
 
 def lunch_break(employeeid):
-    """Pause work day for lunch break in Bitrix24"""
     try:
         resp = requests.post(f"{api}timeman.pause", params={"USER_ID": employeeid}, timeout=10)
         resp.raise_for_status()
@@ -351,11 +327,13 @@ def lunch_break(employeeid):
         add_event_log(f"Неожиданная ошибка при приостановке рабочего дня: {str(e)}", 'ERROR')
         return False
 
+#if __name__ == '__main__':
+    #dd_event_log('Запуск JARVIS CONTROL - умной системы контроля доступа', 'INFO')
+    #if os.environ.get('FLASK_ENV') == 'development':
+        #app.run(host='0.0.0.0', port=5000, debug=True)
+    #else:
+        #app.run(host='0.0.0.0', port=5000, ssl_context=('cert.pem', 'key.pem'), debug=False)
 if __name__ == '__main__':
-    add_event_log('Запуск JarvisCheckIN - умной системы контроля доступа', 'INFO')
-    # For development, run without SSL
-    if os.environ.get('FLASK_ENV') == 'development':
-        app.run(host='0.0.0.0', port=5000, debug=True)
-    else:
-        # For production with SSL
-        app.run(host='0.0.0.0', port=5000, ssl_context=('cert.pem', 'key.pem'), debug=False)
+    add_event_log('Запуск JARVIS CONTROL - умной системы контроля доступа', 'INFO')
+    app.run(host='0.0.0.0', port=5000, debug=False, threaded=True)
+
