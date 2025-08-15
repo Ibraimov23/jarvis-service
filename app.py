@@ -352,7 +352,7 @@ def lunch_break(employeeid):
         return False
 
 if __name__ == '__main__':
-    add_event_log('Запуск системы интеграции контроля доступа с Bitrix24', 'INFO')
+    add_event_log('Запуск JarvisCheckIN - умной системы контроля доступа', 'INFO')
     # For development, run without SSL
     if os.environ.get('FLASK_ENV') == 'development':
         app.run(host='0.0.0.0', port=5000, debug=True)
