@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Логи системы - Bitrix24 Integration</title>
+    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/feather.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i data-feather="shield" class="me-2"></i>
+                Контроль Доступа
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('index') }}">
+                    <i data-feather="home" class="me-1"></i>
+                    Главная
+                </a>
+                <a class="nav-link active" href="{{ url_for('logs') }}">
+                    <i data-feather="list" class="me-1"></i>
+                    Логи
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>
+                        <i data-feather="file-text" class="me-2"></i>
+                        Логи системы
+                    </h1>
+                    <div class="btn-group">
+                        <button class="btn btn-outline-secondary" onclick="refreshLogs()">
+                            <i data-feather="refresh-cw" class="me-1"></i>
+                            Обновить
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="clearFilter()">
+                            <i data-feather="x" class="me-1"></i>
+                            Сбросить фильтр
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-3">
+                                <label for="levelFilter" class="form-label">Фильтр по уровню:</label>
+                                <select class="form-select" id="levelFilter" onchange="filterLogs()">
+                                    <option value="">Все уровни</option>
+                                    <option value="ERROR">Ошибки</option>
+                                    <option value="WARNING">Предупреждения</option>
+                                    <option value="INFO">Информация</option>
+                                    <option value="SUCCESS">Успех</option>
+                                    <option value="DEBUG">Отладка</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="searchFilter" class="form-label">Поиск по сообщению:</label>
+                                <input type="text" class="form-control" id="searchFilter" placeholder="Введите текст для поиска..." oninput="filterLogs()">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="limitFilter" class="form-label">Количество записей:</label>
+                                <select class="form-select" id="limitFilter" onchange="filterLogs()">
+                                    <option value="50">50 записей</option>
+                                    <option value="100">100 записей</option>
+                                    <option value="200">200 записей</option>
+                                    <option value="all">Все записи</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Table -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i data-feather="monitor" class="me-2"></i>
+                            Журнал событий
+                            <span class="badge bg-secondary ms-2" id="logsCount">{{ logs|length }}</span>
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="logs-container">
+                            {% if logs %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover table-striped mb-0" id="logsTable">
+                                        <thead class="table-dark sticky-top">
+                                            <tr>
+                                                <th style="width: 200px;">Время</th>
+                                                <th style="width: 120px;">Уровень</th>
+                                                <th>Сообщение</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for log in logs|reverse %}
+                                            <tr class="log-row" data-level="{{ log.level }}" data-message="{{ log.message|lower }}">
+                                                <td class="text-muted font-monospace small">{{ log.timestamp }}</td>
+                                                <td>
+                                                    <span class="badge 
+                                                        {% if log.level == 'ERROR' %}bg-danger
+                                                        {% elif log.level == 'WARNING' %}bg-warning text-dark
+                                                        {% elif log.level == 'SUCCESS' %}bg-success
+                                                        {% elif log.level == 'INFO' %}bg-info text-dark
+                                                        {% elif log.level == 'DEBUG' %}bg-secondary
+                                                        {% else %}bg-dark{% endif %}">
+                                                        {% if log.level == 'ERROR' %}
+                                                            <i data-feather="alert-circle" class="me-1" style="width: 12px; height: 12px;"></i>
+                                                        {% elif log.level == 'WARNING' %}
+                                                            <i data-feather="alert-triangle" class="me-1" style="width: 12px; height: 12px;"></i>
+                                                        {% elif log.level == 'SUCCESS' %}
+                                                            <i data-feather="check-circle" class="me-1" style="width: 12px; height: 12px;"></i>
+                                                        {% elif log.level == 'INFO' %}
+                                                            <i data-feather="info" class="me-1" style="width: 12px; height: 12px;"></i>
+                                                        {% else %}
+                                                            <i data-feather="circle" class="me-1" style="width: 12px; height: 12px;"></i>
+                                                        {% endif %}
+                                                        {{ log.level }}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span class="log-message">{{ log.message }}</span>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5">
+                                    <i data-feather="file" class="text-muted mb-3" style="width: 4rem; height: 4rem;"></i>
+                                    <h5 class="text-muted">Логи отсутствуют</h5>
+                                    <p class="text-muted">Логи будут появляться здесь по мере работы системы</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i data-feather="bar-chart" class="me-2"></i>
+                            Статистика логов
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-2">
+                                <div class="p-3">
+                                    <h4 class="text-danger mb-1" id="errorCount">0</h4>
+                                    <small class="text-muted">Ошибки</small>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="p-3">
+                                    <h4 class="text-warning mb-1" id="warningCount">0</h4>
+                                    <small class="text-muted">Предупреждения</small>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="p-3">
+                                    <h4 class="text-info mb-1" id="infoCount">0</h4>
+                                    <small class="text-muted">Информация</small>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="p-3">
+                                    <h4 class="text-success mb-1" id="successCount">0</h4>
+                                    <small class="text-muted">Успех</small>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="p-3">
+                                    <h4 class="text-secondary mb-1" id="debugCount">0</h4>
+                                    <small class="text-muted">Отладка</small>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="p-3">
+                                    <h4 class="text-primary mb-1" id="totalCount">{{ logs|length }}</h4>
+                                    <small class="text-muted">Всего</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-5 py-4 bg-dark text-center">
+        <div class="container">
+            <p class="text-muted mb-0">Система интеграции контроля доступа с Bitrix24</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/feather.min.js"></script>
+    <script>
+        // Initialize Feather icons
+        feather.replace();
+
+        let allLogs = [];
+
+        // Initialize logs data
+        document.addEventListener('DOMContentLoaded', function() {
+            const rows = document.querySelectorAll('.log-row');
+            allLogs = Array.from(rows).map(row => ({
+                element: row,
+                level: row.dataset.level,
+                message: row.dataset.message,
+                timestamp: row.querySelector('td').textContent
+            }));
+            updateStatistics();
+        });
+
+        // Auto-refresh logs every 30 seconds
+        setInterval(refreshLogs, 30000);
+
+        async function refreshLogs() {
+            try {
+                const response = await fetch('/api/logs');
+                const data = await response.json();
+                
+                if (data.logs && data.logs.length > 0) {
+                    location.reload(); // Simple refresh for now
+                }
+            } catch (error) {
+                console.error('Error refreshing logs:', error);
+            }
+        }
+
+        function filterLogs() {
+            const levelFilter = document.getElementById('levelFilter').value;
+            const searchFilter = document.getElementById('searchFilter').value.toLowerCase();
+            const limitFilter = document.getElementById('limitFilter').value;
+            
+            const rows = document.querySelectorAll('.log-row');
+            let visibleCount = 0;
+            let shownCount = 0;
+            const maxShow = limitFilter === 'all' ? Infinity : parseInt(limitFilter);
+            
+            rows.forEach(row => {
+                const level = row.dataset.level;
+                const message = row.dataset.message;
+                
+                const levelMatch = !levelFilter || level === levelFilter;
+                const searchMatch = !searchFilter || message.includes(searchFilter);
+                
+                if (levelMatch && searchMatch && shownCount < maxShow) {
+                    row.style.display = '';
+                    shownCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+                
+                if (levelMatch && searchMatch) {
+                    visibleCount++;
+                }
+            });
+            
+            document.getElementById('logsCount').textContent = visibleCount;
+            updateStatistics();
+        }
+
+        function clearFilter() {
+            document.getElementById('levelFilter').value = '';
+            document.getElementById('searchFilter').value = '';
+            document.getElementById('limitFilter').value = '50';
+            filterLogs();
+        }
+
+        function updateStatistics() {
+            const visibleRows = Array.from(document.querySelectorAll('.log-row')).filter(row => row.style.display !== 'none');
+            
+            const counts = {
+                ERROR: 0,
+                WARNING: 0,
+                INFO: 0,
+                SUCCESS: 0,
+                DEBUG: 0
+            };
+            
+            visibleRows.forEach(row => {
+                const level = row.dataset.level;
+                if (counts.hasOwnProperty(level)) {
+                    counts[level]++;
+                }
+            });
+            
+            document.getElementById('errorCount').textContent = counts.ERROR;
+            document.getElementById('warningCount').textContent = counts.WARNING;
+            document.getElementById('infoCount').textContent = counts.INFO;
+            document.getElementById('successCount').textContent = counts.SUCCESS;
+            document.getElementById('debugCount').textContent = counts.DEBUG;
+            document.getElementById('totalCount').textContent = visibleRows.length;
+        }
+
+        // Highlight search terms
+        function highlightSearchTerms() {
+            const searchTerm = document.getElementById('searchFilter').value.toLowerCase();
+            if (!searchTerm) return;
+            
+            document.querySelectorAll('.log-message').forEach(element => {
+                const text = element.textContent;
+                const highlightedText = text.replace(new RegExp(searchTerm, 'gi'), '<mark>$&</mark>');
+                element.innerHTML = highlightedText;
+            });
+        }
+
+        // Add search highlighting
+        document.getElementById('searchFilter').addEventListener('input', function() {
+            setTimeout(() => {
+                filterLogs();
+                highlightSearchTerms();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
