@@ -142,6 +142,47 @@
             </div>
         </div>
 
+        <!-- Live Terminal -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i data-feather="terminal" class="me-2"></i>
+                            Живой терминал
+                        </h5>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary" onclick="clearTerminal()">
+                                <i data-feather="trash-2" class="me-1"></i>
+                                Очистить
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="toggleAutoScroll()">
+                                <i data-feather="arrow-down" class="me-1"></i>
+                                <span id="autoscroll-text">Авто-прокрутка</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="terminal" class="terminal-container">
+                            <div class="terminal-header">
+                                <span class="terminal-title">System Console</span>
+                                <div class="terminal-controls">
+                                    <span class="status-indicator online"></span>
+                                    <small class="text-muted">Подключено</small>
+                                </div>
+                            </div>
+                            <div id="terminal-output" class="terminal-output">
+                                <div class="terminal-line">
+                                    <span class="terminal-prompt">[система]</span>
+                                    <span class="text-info">Терминал готов к работе...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- API Information -->
         <div class="row mt-4">
             <div class="col-md-12">
@@ -193,8 +234,96 @@
         // Initialize Feather icons
         feather.replace();
 
-        // Auto-refresh events every 30 seconds
-        setInterval(refreshEvents, 30000);
+        // Terminal variables
+        let autoScroll = true;
+        let terminalLines = [];
+        const maxTerminalLines = 1000;
+
+        // Auto-refresh events and terminal every 5 seconds
+        setInterval(refreshEvents, 5000);
+        setInterval(refreshTerminal, 2000);
+
+        async function refreshTerminal() {
+            try {
+                const response = await fetch('/api/logs');
+                const data = await response.json();
+                
+                if (data.logs && data.logs.length > 0) {
+                    const terminal = document.getElementById('terminal-output');
+                    const newLogs = data.logs.slice(-20); // Last 20 logs
+                    
+                    // Clear and rebuild terminal
+                    terminal.innerHTML = '';
+                    
+                    newLogs.forEach(log => {
+                        addTerminalLine(log.timestamp, log.message, log.level);
+                    });
+                    
+                    if (autoScroll) {
+                        terminal.scrollTop = terminal.scrollHeight;
+                    }
+                }
+            } catch (error) {
+                console.error('Error refreshing terminal:', error);
+            }
+        }
+
+        function addTerminalLine(timestamp, message, level) {
+            const terminal = document.getElementById('terminal-output');
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            
+            const timeStr = new Date(timestamp).toLocaleTimeString();
+            const levelColor = getTerminalLevelColor(level);
+            
+            line.innerHTML = `
+                <span class="terminal-timestamp">${timeStr}</span>
+                <span class="terminal-level ${levelColor}">[${level}]</span>
+                <span class="terminal-message">${message}</span>
+            `;
+            
+            terminal.appendChild(line);
+            
+            // Keep only last 100 lines in terminal
+            while (terminal.children.length > 100) {
+                terminal.removeChild(terminal.firstChild);
+            }
+        }
+
+        function getTerminalLevelColor(level) {
+            switch(level) {
+                case 'ERROR': return 'text-danger';
+                case 'WARNING': return 'text-warning';
+                case 'SUCCESS': return 'text-success';
+                case 'INFO': return 'text-info';
+                case 'DEBUG': return 'text-secondary';
+                default: return 'text-light';
+            }
+        }
+
+        function clearTerminal() {
+            const terminal = document.getElementById('terminal-output');
+            terminal.innerHTML = `
+                <div class="terminal-line">
+                    <span class="terminal-prompt">[система]</span>
+                    <span class="text-info">Терминал очищен...</span>
+                </div>
+            `;
+        }
+
+        function toggleAutoScroll() {
+            autoScroll = !autoScroll;
+            const text = document.getElementById('autoscroll-text');
+            const btn = text.parentElement;
+            
+            if (autoScroll) {
+                text.textContent = 'Авто-прокрутка';
+                btn.classList.remove('active');
+            } else {
+                text.textContent = 'Ручная прокрутка';
+                btn.classList.add('active');
+            }
+        }
 
         async function refreshEvents() {
             try {
